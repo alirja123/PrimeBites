@@ -1,15 +1,14 @@
-import React, { useState } from "react";
+import { useState, type ReactNode, type CSSProperties } from "react";
 import {
   LayoutGrid, ShoppingBag, ChefHat, Users, Settings, Bell,
   Search, TrendingUp, Clock, ChevronRight, Plus, Pencil,
-  Package, CreditCard, Tag, Flame, Salad, Eye, EyeOff
+  Package, CreditCard, Tag, Flame, Salad, Eye, EyeOff,
+  type LucideIcon,
 } from "lucide-react";
 
 /* ============================================================
    THEME TOKENS
-   Paste the real site's colors here once confirmed — every
-   other part of the file reads from this object, so changing
-   the look only means editing these few lines.
+   Edit these values to re-theme the whole dashboard.
    ============================================================ */
 const theme = {
   sidebarBg: "#FFFFFF",
@@ -33,7 +32,9 @@ const theme = {
   infoSoft: "#EAF1F9",
 };
 
-const navItems = [
+type SectionKey = "overview" | "orders" | "menu" | "promos" | "customers" | "payments" | "settings";
+
+const navItems: { key: SectionKey; label: string; icon: LucideIcon }[] = [
   { key: "overview", label: "Overview", icon: LayoutGrid },
   { key: "orders", label: "Orders", icon: ShoppingBag },
   { key: "menu", label: "Menu Items", icon: ChefHat },
@@ -43,7 +44,20 @@ const navItems = [
   { key: "settings", label: "Settings", icon: Settings },
 ];
 
-const orders = [
+type OrderStatus = "preparing" | "out_for_delivery" | "delivered" | "cancelled";
+
+interface Order {
+  id: string;
+  customer: string;
+  area: string;
+  items: string;
+  total: number;
+  status: OrderStatus;
+  time: string;
+  brand: "pure" | "fit";
+}
+
+const orders: Order[] = [
   { id: "PB-1042", customer: "Sarah Mitchell", area: "Dubai Marina", items: "Classic Wagyu Burger ×2", total: 70, status: "preparing", time: "2 min ago", brand: "pure" },
   { id: "PB-1041", customer: "Khaled Al-Mansoori", area: "JLT", items: "Salmon, Sweet Potato & Green Beans", total: 48, status: "out_for_delivery", time: "8 min ago", brand: "fit" },
   { id: "PB-1040", customer: "Elena Romanova", area: "Downtown Dubai", items: "Margherita Pizza ×1, Tiramisu ×1", total: 62, status: "delivered", time: "22 min ago", brand: "pure" },
@@ -52,21 +66,35 @@ const orders = [
   { id: "PB-1037", customer: "James Carter", area: "Dubai Marina", items: "Chicken & Roasted Cauliflower", total: 38, status: "delivered", time: "1 hr ago", brand: "fit" },
 ];
 
-const statusStyle = {
+const statusStyle: Record<OrderStatus, { label: string; color: string; bg: string }> = {
   preparing: { label: "Preparing", color: "#B5651D", bg: "#FBEFE4" },
   out_for_delivery: { label: "Out for delivery", color: theme.info, bg: theme.infoSoft },
   delivered: { label: "Delivered", color: theme.success, bg: theme.successSoft },
   cancelled: { label: "Cancelled", color: theme.danger, bg: theme.dangerSoft },
 };
 
-const stats = [
+interface Stat {
+  label: string;
+  value: string;
+  delta: string;
+  icon: LucideIcon;
+}
+
+const stats: Stat[] = [
   { label: "Today's Orders", value: "184", delta: "+12%", icon: Package },
   { label: "Revenue Today", value: "AED 6,420", delta: "+8%", icon: TrendingUp },
   { label: "Avg. Prep Time", value: "18 min", delta: "-2 min", icon: Clock },
   { label: "Active Orders", value: "9", delta: "live", icon: Flame },
 ];
 
-const menuItems = [
+interface MenuItem {
+  name: string;
+  brand: "pure" | "fit";
+  price: number;
+  available: boolean;
+}
+
+const menuItems: MenuItem[] = [
   { name: "Classic Wagyu Burger", brand: "pure", price: 35, available: true },
   { name: "Grilled Chicken & Zucchini Roasted Cauliflower", brand: "fit", price: 38, available: true },
   { name: "Salmon, Sweet Potato & Green Beans", brand: "fit", price: 48, available: true },
@@ -74,12 +102,26 @@ const menuItems = [
   { name: "Grill Mix Meat with Vermicelli Rice", brand: "pure", price: 48, available: true },
 ];
 
-const promoCodes = [
+interface PromoCode {
+  code: string;
+  desc: string;
+  scope: string;
+  active: boolean;
+}
+
+const promoCodes: PromoCode[] = [
   { code: "PURE15", desc: "15% off orders over AED 80", scope: "Pure Bite", active: true },
   { code: "FITPLAN10", desc: "10% off weekly healthy prep plan", scope: "Fit Bite", active: true },
 ];
 
-const customers = [
+interface Customer {
+  name: string;
+  area: string;
+  orders: number;
+  spent: number;
+}
+
+const customers: Customer[] = [
   { name: "Sarah Mitchell", area: "Dubai Marina", orders: 14, spent: 612 },
   { name: "Khaled Al-Mansoori", area: "JLT", orders: 9, spent: 388 },
   { name: "Elena Romanova", area: "Downtown Dubai", orders: 21, spent: 940 },
@@ -87,7 +129,7 @@ const customers = [
 
 /* ---------- shared small components ---------- */
 
-function StatCard({ s }) {
+function StatCard({ s }: { s: Stat }) {
   const Icon = s.icon;
   return (
     <div style={{ background: theme.cardBg, border: `1px solid ${theme.cardBorder}`, borderRadius: 12, padding: "16px 18px" }}>
@@ -103,7 +145,13 @@ function StatCard({ s }) {
   );
 }
 
-function Card({ title, action, children }) {
+interface CardProps {
+  title: string;
+  action?: ReactNode;
+  children: ReactNode;
+}
+
+function Card({ title, action, children }: CardProps) {
   return (
     <div style={{ background: theme.cardBg, border: `1px solid ${theme.cardBorder}`, borderRadius: 12, overflow: "hidden" }}>
       <div style={{ padding: "16px 20px", borderBottom: `1px solid ${theme.cardBorder}`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -115,14 +163,15 @@ function Card({ title, action, children }) {
   );
 }
 
-function Th({ children }) {
+function Th({ children }: { children?: ReactNode }) {
   return (
     <th style={{ textAlign: "left", padding: "10px 20px", fontSize: 11.5, color: theme.textMuted, fontWeight: 600, textTransform: "uppercase", letterSpacing: 0.4 }}>
       {children}
     </th>
   );
 }
-function Td({ children, style }) {
+
+function Td({ children, style }: { children: ReactNode; style?: CSSProperties }) {
   return <td style={{ padding: "12px 20px", fontSize: 13, color: theme.textPrimary, ...style }}>{children}</td>;
 }
 
@@ -160,7 +209,12 @@ function OverviewView() {
   );
 }
 
-function OrdersView({ query, setQuery }) {
+interface OrdersViewProps {
+  query: string;
+  setQuery: (q: string) => void;
+}
+
+function OrdersView({ query }: OrdersViewProps) {
   const filtered = orders.filter(
     (o) => o.customer.toLowerCase().includes(query.toLowerCase()) || o.id.toLowerCase().includes(query.toLowerCase())
   );
@@ -338,7 +392,7 @@ function SettingsView() {
   );
 }
 
-const viewMap = {
+const viewMap: Record<SectionKey, (props: OrdersViewProps) => ReactNode> = {
   overview: OverviewView,
   orders: OrdersView,
   menu: MenuView,
@@ -348,7 +402,7 @@ const viewMap = {
   settings: SettingsView,
 };
 
-const sectionMeta = {
+const sectionMeta: Record<SectionKey, { title: string; subtitle: string }> = {
   overview: { title: "Overview", subtitle: "Today's performance across Pure Bite & Fit Bite" },
   orders: { title: "Order Management", subtitle: "Pure Bite & Fit Bite · Dubai Kitchen" },
   menu: { title: "Menu Items", subtitle: "Manage dishes, pricing, and availability" },
@@ -359,7 +413,7 @@ const sectionMeta = {
 };
 
 export default function Dashboard() {
-  const [active, setActive] = useState("orders");
+  const [active, setActive] = useState<SectionKey>("orders");
   const [query, setQuery] = useState("");
 
   const ActiveView = viewMap[active];
@@ -442,10 +496,10 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <ActiveView query={query} setQuery={setQuery} />
+        {ActiveView({ query, setQuery })}
 
         <p style={{ marginTop: 18, fontSize: 12, color: theme.textMuted, textAlign: "center" }}>
-          Mockup data, not live.
+          Mockup for client review — data shown is sample data, not live.
         </p>
       </main>
     </div>
