@@ -499,7 +499,7 @@ export default function Dashboard() {
         {ActiveView({ query, setQuery })}
 
         <p style={{ marginTop: 18, fontSize: 12, color: theme.textMuted, textAlign: "center" }}>
-          Mockup for client review — data shown is sample data, not live.
+          Mockup data, not live.
         </p>
       </main>
     </div>
